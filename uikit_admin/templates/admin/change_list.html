@@ -1,0 +1,107 @@
+{% extends "admin/base.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {{ media.js }}
+{% endblock %}
+
+{% block content %}
+<div class="uk-grid-medium" uk-grid>
+    <!-- Основная колонка со списком -->
+    <div class="{% if cl.has_filters %}uk-width-3-4@l{% else %}uk-width-1-1{% endif %}">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+
+            <!-- Верхняя панель: Поиск и кнопка "Добавить" -->
+            <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom" uk-grid>
+                <div>
+                    {% if cl.search_fields %}
+                        <form id="changelist-search" method="get" class="uk-search uk-search-default uk-width-medium">
+                            <span uk-search-icon></span>
+                            <input class="uk-search-input" type="search" name="{{ search_var }}" value="{{ cl.query }}" placeholder="Поиск...">
+                            {% for pair in cl.params.items %}
+                                {% if pair.0 != search_var %}<input type="hidden" name="{{ pair.0 }}" value="{{ pair.1 }}">{% endif %}
+                            {% endfor %}
+                        </form>
+                    {% endif %}
+                </div>
+
+                <div>
+                    {% if has_add_permission %}
+                        {% url cl.opts|admin_urlname:'add' as add_url %}
+                        <a href="{% add_preserved_filters add_url is_popup to_field %}" class="uk-button uk-button-primary uk-button-small">
+                            <span uk-icon="icon: plus; ratio: 0.85" class="uk-margin-small-right"></span>
+                            Добавить {{ cl.opts.verbose_name }}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Форма массовых действий и таблица -->
+            <form id="changelist-form" method="post" {% if cl.formset and cl.formset.is_multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+                {% csrf_token %}
+                {% if cl.formset %}{{ cl.formset.management_form }}{% endif %}
+
+                {% if action_form and actions_on_top and cl.show_admin_actions %}
+                    <div class="uk-margin-small-bottom uk-flex uk-flex-middle uk-grid-small" uk-grid>
+                        {% for field in action_form %}
+                            <div>
+                                {% if field.label %}
+                                    <label class="uk-form-label uk-text-small">{{ field.label }}</label>
+                                {% endif %}
+                                {{ field }}
+                            </div>
+                        {% endfor %}
+                        <div>
+                            <button type="submit" class="uk-button uk-button-default uk-button-small" name="index" value="{{ action_index|default:0 }}">Выполнить</button>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Таблица результатов -->
+                <div class="uk-overflow-auto">
+                    {% result_list cl %}
+                </div>
+
+                <!-- Пагинация и счетчик -->
+                <div class="uk-margin-top uk-flex uk-flex-between uk-flex-middle uk-text-small uk-text-muted">
+                    <div>
+                        Всего записей: <strong>{{ cl.result_count }}</strong>
+                        {% if cl.result_count != cl.full_result_count %} (из {{ cl.full_result_count }}){% endif %}
+                    </div>
+                    <div>{% pagination cl %}</div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Правая колонка с фильтрами -->
+    {% if cl.has_filters %}
+    <div class="uk-width-1-4@l">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Фильтры</h4>
+            {% if cl.has_active_filters %}
+                <div class="uk-margin-small-bottom">
+                    <a href="{{ cl.clear_all_filters_qs }}" class="uk-button uk-button-danger uk-button-small uk-width-1-1">Сбросить фильтры</a>
+                </div>
+            {% endif %}
+            {% for spec in cl.filter_specs %}
+                {% admin_list_filter cl spec %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Добавляем классы UIkit к стандартной таблице Django и селекту действий
+    document.addEventListener("DOMContentLoaded", function() {
+        const table = document.getElementById("result_list");
+        if (table) {
+            table.classList.add("uk-table", "uk-table-divider", "uk-table-hover", "uk-table-small", "uk-table-middle");
+        }
+        document.querySelectorAll("#changelist-form select").forEach(el => el.classList.add("uk-select", "uk-form-small"));
+        document.querySelectorAll("#changelist-form input[type='checkbox']").forEach(el => el.classList.add("uk-checkbox"));
+    });
+</script>
+{% endblock %}

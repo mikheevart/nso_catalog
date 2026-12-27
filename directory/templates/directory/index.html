@@ -1,0 +1,156 @@
+{% extends "directory/base.html" %}
+
+{% block title %}
+    {% if active_category and active_city %}
+        {{ active_category.name }} — {{ active_city.name }} | Каталог НСО
+    {% elif active_city %}
+        Организации г. {{ active_city.name }} | Каталог НСО
+    {% elif active_category %}
+        {{ active_category.name }} в Новосибирской области | Каталог НСО
+    {% else %}
+        Справочник организаций Новосибирской области
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Хлебные крошки -->
+{% if active_city or active_category %}
+<ul class="uk-breadcrumb uk-margin-small-bottom">
+    <li><a href="{% url 'directory:index' %}">Каталог НСО</a></li>
+    {% if active_city and active_category %}
+        <li><a href="{% url 'directory:by_city' active_city.slug %}">{{ active_city.name }}</a></li>
+        <li><span>{{ active_category.name }}</span></li>
+    {% elif active_city %}
+        <li><span>{{ active_city.name }}</span></li>
+    {% elif active_category %}
+        <li><span>{{ active_category.name }}</span></li>
+    {% endif %}
+</ul>
+{% endif %}
+
+<!-- Блок поиска (ищет внутри текущего города/рубрики) -->
+<div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
+    <form method="get" action="{{ request.path }}" class="uk-grid-small" uk-grid>
+        <div class="uk-width-expand@s">
+            <div class="uk-inline uk-width-1-1">
+                <span class="uk-form-icon" uk-icon="search"></span>
+                <input class="uk-input" type="search" name="q" value="{{ q }}" placeholder="Поиск по названию, улице или описанию...">
+            </div>
+        </div>
+        <div class="uk-width-auto@s">
+            <button type="submit" class="uk-button uk-button-primary uk-width-1-1">Найти</button>
+        </div>
+        {% if q or active_city or active_category %}
+            <div class="uk-width-auto@s">
+                <a href="{% url 'directory:index' %}" class="uk-button uk-button-default uk-width-1-1">Сбросить</a>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<div class="uk-grid-medium" uk-grid>
+    <!-- Левая колонка: Города НСО и Рубрики -->
+    <aside class="uk-width-1-4@m">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Населенные пункты НСО</h4>
+            <ul class="uk-nav uk-nav-default uk-text-small">
+                <li class="{% if not active_city %}uk-active{% endif %}">
+                    <a href="{% if active_category %}{% url 'directory:by_category' active_category.slug %}{% else %}{% url 'directory:index' %}{% endif %}">
+                        Все города и районы
+                    </a>
+                </li>
+                {% for city in settlements %}
+                    <li class="{% if active_city.id == city.id %}uk-active{% endif %}">
+                        <a href="{% if active_category %}{% url 'directory:by_city_category' city.slug active_category.slug %}{% else %}{% url 'directory:by_city' city.slug %}{% endif %}" class="uk-flex uk-flex-between">
+                            <span>{{ city.name }}</span>
+                            <span class="uk-text-muted">{{ city.org_count }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Рубрики</h4>
+            <ul class="uk-nav uk-nav-default uk-text-small">
+                <li class="{% if not active_category %}uk-active{% endif %}">
+                    <a href="{% if active_city %}{% url 'directory:by_city' active_city.slug %}{% else %}{% url 'directory:index' %}{% endif %}">
+                        Все рубрики
+                    </a>
+                </li>
+                {% for cat in categories %}
+                    <li class="{% if active_category.id == cat.id %}uk-active{% endif %}">
+                        <a href="{% if active_city %}{% url 'directory:by_city_category' active_city.slug cat.slug %}{% else %}{% url 'directory:by_category' cat.slug %}{% endif %}" class="uk-flex uk-flex-between">
+                            <span>{{ cat.name }}</span>
+                            <span class="uk-text-muted">{{ cat.org_count }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Правая колонка: Карточки организаций -->
+    <div class="uk-width-3-4@m">
+        <div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">
+            <h1 class="uk-h4 uk-margin-remove">
+                {% if active_category %}{{ active_category.name }}{% else %}Все организации{% endif %}
+                {% if active_city %} — {{ active_city.name }}{% endif %}
+            </h1>
+            <span class="uk-text-meta">Найдено: {{ total_count }}</span>
+        </div>
+
+        {% if page_obj %}
+            <div class="uk-grid-small uk-child-width-1-2@s" uk-grid>
+                {% for org in page_obj %}
+                <div>
+                    <div class="uk-card uk-card-default uk-card-small uk-card-hover uk-card-body uk-border-rounded uk-height-1-1 uk-flex uk-flex-column uk-flex-between">
+                        <div>
+                            <div class="uk-margin-xsmall-bottom">
+                                <a href="{% url 'directory:by_city' org.settlement.slug %}" class="uk-label uk-label-success">{{ org.settlement.name }}</a>
+                                {% for cat in org.categories.all %}
+                                    <a href="{% url 'directory:by_city_category' org.settlement.slug cat.slug %}" class="uk-badge uk-background-muted uk-text-emphasis">{{ cat.name }}</a>
+                                {% endfor %}
+                            </div>
+                            <h3 class="uk-card-title uk-h5 uk-margin-small-top uk-margin-small-bottom">
+                                <a href="{% url 'directory:detail' org.slug %}" class="uk-link-reset">{{ org.name }}</a>
+                            </h3>
+                            {% if org.address %}
+                                <p class="uk-text-small uk-text-muted uk-margin-xsmall">
+                                    <span uk-icon="icon: location; ratio: 0.85"></span> {{ org.address }}
+                                </p>
+                            {% endif %}
+                            {% if org.phone %}
+                                <p class="uk-text-small uk-margin-xsmall">
+                                    <span uk-icon="icon: receiver; ratio: 0.85"></span> {{ org.phone }}
+                                </p>
+                            {% endif %}
+                        </div>
+                        <div class="uk-margin-small-top">
+                            <a href="{% url 'directory:detail' org.slug %}" class="uk-button uk-button-text uk-text-primary">Подробнее →</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Пагинация -->
+            {% if page_obj.has_other_pages %}
+                <ul class="uk-pagination uk-flex-center uk-margin-medium-top">
+                    {% if page_obj.has_previous %}
+                        <li><a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}"><span uk-pagination-previous></span></a></li>
+                    {% endif %}
+                    <li class="uk-active"><span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                        <li><a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}"><span uk-pagination-next></span></a></li>
+                    {% endif %}
+                </ul>
+            {% endif %}
+        {% else %}
+            <div class="uk-card uk-card-default uk-card-body uk-text-center uk-border-rounded">
+                <p class="uk-text-muted">По вашему запросу организаций пока не найдено.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

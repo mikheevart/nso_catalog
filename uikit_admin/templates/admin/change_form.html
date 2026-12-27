@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+{% load i18n admin_urls static admin_modify uikit_tags %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ media }}
+{% endblock %}
+
+{% block content %}
+<form {% if has_file_field %}enctype="multipart/form-data" {% endif %}{% if form_url %}action="{{ form_url }}" {% endif %}method="post" id="{{ opts.model_name }}_form" class="uk-form-stacked" novalidate>
+    {% csrf_token %}
+    {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+    {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+
+    {% if errors %}
+        <div class="uk-alert-danger" uk-alert>
+            <p>Пожалуйста, исправьте ошибки в форме ниже.</p>
+            {{ adminform.form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <div class="uk-grid-medium" uk-grid>
+        <!-- Левая колонка: Основные поля -->
+        <div class="uk-width-3-4@l">
+            {% for fieldset in adminform %}
+                <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
+                    {% if fieldset.name %}
+                        <h3 class="uk-card-title uk-margin-small-bottom">{{ fieldset.name }}</h3>
+                    {% endif %}
+                    {% if fieldset.description %}
+                        <p class="uk-text-meta">{{ fieldset.description }}</p>
+                    {% endif %}
+
+                    {% for line in fieldset %}
+                        <div class="uk-margin">
+                            {% for field in line %}
+                                {% if field.is_checkbox %}
+                                    <label class="uk-form-label">
+                                        {{ field.field|uikit_field }}
+                                        <span class="uk-margin-small-left">{{ field.field.label }}</span>
+                                    </label>
+                                {% else %}
+                                    <label class="uk-form-label" for="{{ field.field.id_for_label }}">
+                                        {{ field.field.label }}
+                                        {% if field.field.field.required %}<span class="uk-text-danger">*</span>{% endif %}
+                                    </label>
+                                    <div class="uk-form-controls">
+                                        {% if field.is_readonly %}
+                                            <div class="uk-text-muted">{{ field.contents }}</div>
+                                        {% else %}
+                                            {{ field.field|uikit_field }}
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+
+                                {% if field.errors %}
+                                    <div class="uk-text-danger uk-text-small uk-margin-xsmall-top">{{ field.errors }}</div>
+                                {% endif %}
+                                {% if field.field.help_text %}
+                                    <div class="uk-text-meta uk-margin-xsmall-top">{{ field.field.help_text|safe }}</div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <!-- Инлайны (если есть связанные модели) -->
+            {% for inline_admin_formset in inline_admin_formsets %}
+                {% include inline_admin_formset.opts.template %}
+            {% endfor %}
+        </div>
+
+        <!-- Правая колонка: Кнопки сохранения -->
+        <div class="uk-width-1-4@l">
+            <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded" uk-sticky="offset: 20">
+                <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Действия</h4>
+                <div class="uk-grid-small uk-child-width-1-1" uk-grid>
+                    <div>
+                        <button type="submit" name="_save" class="uk-button uk-button-primary uk-width-1-1">Сохранить</button>
+                    </div>
+                    <div>
+                        <button type="submit" name="_continue" class="uk-button uk-button-default uk-width-1-1">Сохранить и продолжить</button>
+                    </div>
+                    <div>
+                        <button type="submit" name="_addanother" class="uk-button uk-button-default uk-width-1-1">Сохранить и добавить ещё</button>
+                    </div>
+                    {% if show_delete_link %}
+                        <hr class="uk-margin-small">
+                        <div>
+                            {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
+                            <a href="{% add_preserved_filters delete_url %}" class="uk-button uk-button-danger uk-width-1-1">Удалить</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

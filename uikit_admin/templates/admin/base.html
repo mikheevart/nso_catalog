@@ -1,0 +1,187 @@
+{% load i18n static uikit_tags %}
+{% get_uikit_admin_config as uikit_config %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ title }} | {{ uikit_config.site_title }}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'uikit_admin/css/uikit.min.css' %}">
+    <script src="{% static 'uikit_admin/js/uikit.min.js' %}"></script>
+    <script src="{% static 'uikit_admin/js/uikit-icons.min.js' %}"></script>
+    <style>
+        @media (min-width: 960px) {
+            .uikit-sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                width: 260px;
+                box-sizing: border-box;
+                overflow-y: auto;
+                z-index: 980;
+            }
+            .uikit-main-wrapper {
+                margin-left: 270px;
+            }
+        }
+        #nav-sidebar, #toggle-nav-sidebar { display: none !important; }
+    </style>
+    {% block extrastyle %}{% endblock %}
+    {% block extrahead %}{% endblock %}
+</head>
+<body class="uk-background-muted" style="min-height: 100vh;">
+
+<!-- Левый сайдбар (десктоп) -->
+<aside class="uikit-sidebar uk-background-secondary uk-light uk-padding-small uk-visible@m">
+    <div class="uk-padding-small uk-border-rounded">
+        <a href="{% url 'admin:index' %}" class="uk-logo uk-text-bold uk-text-default">
+            <span uk-icon="icon: database; ratio: 1.1" class="uk-margin-small-right"></span>
+            {% block branding %}{{ uikit_config.site_title }}{% endblock %}
+        </a>
+    </div>
+
+    <hr class="uk-divider-small uk-margin-small">
+
+    <ul class="uk-nav uk-nav-default uk-nav-parent-icon" uk-nav>
+        <li class="{% if request.path == '/admin/' %}uk-active{% endif %}">
+            <a href="{% url 'admin:index' %}">
+                <span uk-icon="icon: home" class="uk-margin-small-right"></span> Дашборд
+            </a>
+        </li>
+
+        {% for item in uikit_config.custom_menu %}
+            <li class="{% if item.active_pattern in request.path %}uk-active{% endif %}">
+                <a href="{{ item.url }}">
+                    <span uk-icon="icon: {{ item.icon }}" class="uk-margin-small-right"></span> {{ item.title }}
+                </a>
+            </li>
+        {% endfor %}
+
+        {% if available_apps %}
+            {% for app in available_apps %}
+                <li class="uk-nav-header uk-margin-small-top">{{ app.name }}</li>
+                {% for model in app.models %}
+                    <li class="{% if model.admin_url in request.path %}uk-active{% endif %}">
+                        {% if model.admin_url %}
+                            <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                        {% else %}
+                            <span>{{ model.name }}</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+    </ul>
+</aside>
+
+<!-- Мобильное меню (Off-canvas) -->
+<div id="mobile-sidebar" uk-offcanvas="overlay: true">
+    <div class="uk-offcanvas-bar uk-background-secondary">
+        <button class="uk-offcanvas-close" type="button" uk-close></button>
+        <h4>{{ uikit_config.site_title }}</h4>
+        <ul class="uk-nav uk-nav-default">
+            <li class="{% if request.path == '/admin/' %}uk-active{% endif %}">
+                <a href="{% url 'admin:index' %}">
+                    <span uk-icon="icon: home" class="uk-margin-small-right"></span> Дашборд
+                </a>
+            </li>
+
+            {% for item in uikit_config.custom_menu %}
+                <li class="{% if item.active_pattern in request.path %}uk-active{% endif %}">
+                    <a href="{{ item.url }}">
+                        <span uk-icon="icon: {{ item.icon }}" class="uk-margin-small-right"></span> {{ item.title }}
+                    </a>
+                </li>
+            {% endfor %}
+
+            {% for app in available_apps %}
+                <li class="uk-nav-header">{{ app.name }}</li>
+                {% for model in app.models %}
+                    {% if model.admin_url %}
+                        <li><a href="{{ model.admin_url }}">{{ model.name }}</a></li>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+
+<!-- Основная рабочая область -->
+<div class="uikit-main-wrapper">
+    <!-- Верхний навбар -->
+    <nav class="uk-navbar-container uk-background-default uk-box-shadow-small" uk-navbar>
+        <div class="uk-navbar-left">
+            <a class="uk-navbar-toggle uk-hidden@m" uk-navbar-toggle-icon href="#mobile-sidebar" uk-toggle></a>
+            <div class="uk-navbar-item">
+                {% block breadcrumbs %}
+                    <ul class="uk-breadcrumb uk-margin-remove">
+                        <li><a href="{% url 'admin:index' %}">Главная</a></li>
+                        {% if title %}<li><span>{{ title }}</span></li>{% endif %}
+                    </ul>
+                {% endblock %}
+            </div>
+        </div>
+
+        <div class="uk-navbar-right uk-margin-right">
+            <ul class="uk-navbar-nav">
+                {% if site_url %}
+                    <li><a href="{{ site_url }}" target="_blank"><span uk-icon="world" class="uk-margin-small-right"></span>На сайт</a></li>
+                {% endif %}
+                <li>
+                    <a href="#">
+                        <span uk-icon="user" class="uk-margin-small-right"></span>
+                        {% firstof user.get_short_name user.get_username %}
+                        <span uk-navbar-parent-icon></span>
+                    </a>
+                    <div class="uk-navbar-dropdown">
+                        <ul class="uk-nav uk-navbar-dropdown-nav">
+                            {% if user.has_usable_password %}
+                                <li><a href="{% url 'admin:password_change' %}">Сменить пароль</a></li>
+                            {% endif %}
+                            <li class="uk-nav-divider"></li>
+                            <li>
+                                <form action="{% url 'admin:logout' %}" method="post" class="uk-margin-remove">
+                                    {% csrf_token %}
+                                    <button type="submit" class="uk-button uk-button-link uk-text-danger">Выйти</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Контент страницы -->
+    <main class="uk-section uk-section-xsmall">
+        <div class="uk-container uk-container-expand">
+            {% block content_title %}
+                {% if title %}<h1 class="uk-h3 uk-margin-small-bottom">{{ title }}</h1>{% endif %}
+            {% endblock %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+
+<!-- Системные уведомления Django через UIkit.notification -->
+{% if messages %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        {% for message in messages %}
+            UIkit.notification({
+                message: "{{ message|escapejs }}",
+                status: "{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}primary{% endif %}",
+                pos: "top-right",
+                timeout: 4000
+            });
+        {% endfor %}
+    });
+</script>
+{% endif %}
+
+{% block extrajs %}{% endblock %}
+</body>
+</html>

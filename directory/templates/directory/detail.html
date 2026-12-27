@@ -1,0 +1,120 @@
+{% extends "directory/base.html" %}
+{% load static l10n %}
+{% load static %}
+
+{% block title %}{{ org.name }} — {{ org.settlement.name }} | Каталог НСО{% endblock %}
+
+{% block extrahead %}
+    {% if org.lat and org.lon %}
+        <link rel="stylesheet" href="{% static 'directory/leaflet/leaflet.css' %}" />
+        <script src="{% static 'directory/leaflet/leaflet-global.js' %}"></script>
+    {% endif %}
+{% endblock %}
+
+
+{% block content %}
+<ul class="uk-breadcrumb uk-margin-small-bottom">
+    <li><a href="{% url 'directory:index' %}">Каталог</a></li>
+    <li><a href="{% url 'directory:by_city' org.settlement.slug %}">{{ org.settlement.name }}</a></li>
+    {% with first_cat=org.categories.first %}
+        {% if first_cat %}
+            <li><a href="{% url 'directory:by_city_category' org.settlement.slug first_cat.slug %}">{{ first_cat.name }}</a></li>
+        {% endif %}
+    {% endwith %}
+    <li><span>{{ org.name }}</span></li>
+</ul>
+
+
+<div class="uk-grid-medium" uk-grid>
+    <div class="uk-width-2-3@m">
+        <div class="uk-card uk-card-default uk-card-body uk-border-rounded">
+            <div class="uk-margin-small-bottom">
+                {% for cat in org.categories.all %}
+                    <span class="uk-label">{{ cat.name }}</span>
+                {% endfor %}
+            </div>
+            <h1 class="uk-h2 uk-margin-small-top">{{ org.name }}</h1>
+
+            <table class="uk-table uk-table-divider uk-table-small">
+                <tbody>
+                    <tr>
+                        <th class="uk-width-small">Город / поселок</th>
+                        <td>{{ org.settlement }}</td>
+                    </tr>
+                    {% if org.address %}
+                    <tr>
+                        <th>Адрес</th>
+                        <td>{{ org.address }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if org.phone %}
+                    <tr>
+                        <th>Телефон</th>
+                        <td><a href="tel:{{ org.phone }}">{{ org.phone }}</a></td>
+                    </tr>
+                    {% endif %}
+                    {% if org.work_hours %}
+                    <tr>
+                        <th>Режим работы</th>
+                        <td>{{ org.work_hours }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if org.website %}
+                    <tr>
+                        <th>Сайт</th>
+                        <td><a href="{{ org.website }}" target="_blank" rel="noopener">{{ org.website }}</a></td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if org.description %}
+                <hr>
+                <h4>О компании</h4>
+                <p>{{ org.description|linebreaks }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="uk-width-1-3@m">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Расположение на карте</h4>
+            {% if org.lat and org.lon %}
+                <div id="org-map" style="height: 300px; border-radius: 4px;"></div>
+                <p class="uk-text-meta uk-margin-small-top uk-margin-remove-bottom">
+                    Координаты: {{ org.lat }}, {{ org.lon }}
+                </p>
+            {% else %}
+                <p class="uk-text-meta">Координаты для этой организации не указаны.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% load l10n %}
+
+{% block extrajs %}
+{% if org.lat and org.lon %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const lat = parseFloat("{{ org.lat|unlocalize }}");
+        const lon = parseFloat("{{ org.lon|unlocalize }}");
+
+        const map = new L.Map('org-map').setView([lat, lon], 16);
+        map.attributionControl.setPrefix('');
+
+        const tileUrl = 'https://tile.' + 'openstreetmap.org/{z}/{x}/{y}.png';
+        new L.TileLayer(tileUrl, {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+
+        new L.Marker([lat, lon]).addTo(map)
+            .bindPopup("<strong>{{ org.name|escapejs }}</strong><br>{{ org.address|escapejs }}")
+            .openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}
+

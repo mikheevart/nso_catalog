@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Справочник организаций Новосибирской области{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'uikit_admin/css/uikit.min.css' %}">
+    <script src="{% static 'uikit_admin/js/uikit.min.js' %}"></script>
+    <script src="{% static 'uikit_admin/js/uikit-icons.min.js' %}"></script>
+    {% block extrahead %}{% endblock %}
+</head>
+<body class="uk-background-muted" style="min-height: 100vh; display: flex; flex-direction: column;">
+
+<header class="uk-background-default uk-box-shadow-small">
+    <div class="uk-container">
+        <nav class="uk-navbar-container uk-navbar-transparent" uk-navbar>
+            <div class="uk-navbar-left">
+                <a class="uk-navbar-item uk-logo uk-text-bold uk-text-primary" href="{% url 'directory:index' %}">
+                    <span uk-icon="icon: location; ratio: 1.2" class="uk-margin-small-right"></span>
+                    Организации НСО
+                </a>
+            </div>
+            <div class="uk-navbar-right">
+                <ul class="uk-navbar-nav">
+                    <li><a href="{% url 'directory:index' %}">Каталог</a></li>
+                    {% if user.is_staff %}
+                        <li><a href="/admin/" class="uk-text-primary"><span uk-icon="settings" class="uk-margin-small-right"></span>Админка</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </nav>
+    </div>
+</header>
+
+<main class="uk-section uk-section-small" style="flex: 1;">
+    <div class="uk-container">
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+<footer class="uk-section uk-section-xsmall uk-background-secondary uk-light">
+    <div class="uk-container uk-text-small uk-flex uk-flex-between uk-flex-wrap">
+        <div>Каталог организаций Новосибирской области</div>
+        <div class="uk-text-muted">Данные: OpenStreetMap & модерация</div>
+    </div>
+</footer>
+
+{% block extrajs %}{% endblock %}
+</body>
+</html>
