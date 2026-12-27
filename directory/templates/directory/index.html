@@ -28,7 +28,7 @@
 </ul>
 {% endif %}
 
-<!-- Блок поиска (ищет внутри текущего города/рубрики) -->
+<!-- Блок поиска -->
 <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
     <form method="get" action="{{ request.path }}" class="uk-grid-small" uk-grid>
         <div class="uk-width-expand@s">
@@ -104,9 +104,13 @@
             <div class="uk-grid-small uk-child-width-1-2@s" uk-grid>
                 {% for org in page_obj %}
                 <div>
-                    <div class="uk-card uk-card-default uk-card-small uk-card-hover uk-card-body uk-border-rounded uk-height-1-1 uk-flex uk-flex-column uk-flex-between">
+                    <div class="uk-card {% if org.active_vip %}uk-card-default uk-box-shadow-medium{% else %}uk-card-default{% endif %} uk-card-small uk-card-hover uk-card-body uk-border-rounded uk-height-1-1 uk-flex uk-flex-column uk-flex-between"
+                         {% if org.active_vip %}style="border: 2px solid #1e87f0; background: #f8fbff;"{% endif %}>
                         <div>
                             <div class="uk-margin-xsmall-bottom">
+                                {% if org.active_vip %}
+                                    <span class="uk-label uk-label-warning"><span uk-icon="icon: star; ratio: 0.7"></span> ТОП</span>
+                                {% endif %}
                                 <a href="{% url 'directory:by_city' org.settlement.slug %}" class="uk-label uk-label-success">{{ org.settlement.name }}</a>
                                 {% for cat in org.categories.all %}
                                     <a href="{% url 'directory:by_city_category' org.settlement.slug cat.slug %}" class="uk-badge uk-background-muted uk-text-emphasis">{{ cat.name }}</a>

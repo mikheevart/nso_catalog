@@ -2,6 +2,25 @@
 {% load i18n log %}
 
 {% block content %}
+
+{% if uikit_config.total_moderation > 0 %}
+<div class="uk-alert-warning uk-box-shadow-small uk-border-rounded uk-margin-bottom" uk-alert>
+    <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap">
+        <div>
+            <strong><span uk-icon="warning" class="uk-margin-small-right"></span>Новые заявки от посетителей ({{ uikit_config.total_moderation }}):</strong>
+            {% for mod in uikit_config.moderation_items %}
+                {% if mod.count > 0 %}
+                    <a href="{{ mod.url }}" class="uk-button uk-button-danger uk-button-small uk-margin-small-left">
+                        {{ mod.title }}: {{ mod.count }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
 <div class="uk-grid-medium" uk-grid>
     <!-- Левая колонка: Приложения и модели -->
     <div class="uk-width-2-3@l">

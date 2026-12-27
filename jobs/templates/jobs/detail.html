@@ -1,0 +1,136 @@
+{% extends "directory/base.html" %}
+{% load static l10n %}
+
+{% block title %}{{ vacancy.title }} — {{ vacancy.settlement.name }} | Работа НСО{% endblock %}
+
+{% block extrahead %}
+    {% if vacancy.organization and vacancy.organization.lat and vacancy.organization.lon %}
+        <link rel="stylesheet" href="{% static 'directory/leaflet/leaflet.css' %}" />
+        <script src="{% static 'directory/leaflet/leaflet-global.js' %}"></script>
+    {% endif %}
+        <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "{{ vacancy.title|escapejs }}",
+      "description": "{{ vacancy.description|striptags|escapejs }}",
+      "datePosted": "{{ vacancy.created_at|date:'Y-m-d' }}",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "{{ vacancy.display_employer|escapejs }}"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressRegion": "Новосибирская область",
+          "addressLocality": "{{ vacancy.settlement.name|escapejs }}",
+          "streetAddress": "{{ vacancy.address|escapejs }}"
+        }
+      }{% if vacancy.salary_from %},
+      "baseSalary": {
+        "@type": "MonetaryAmount",
+        "currency": "RUB",
+        "value": {
+          "@type": "QuantitativeValue",
+          "value": {{ vacancy.salary_from }}{% if vacancy.salary_to %},
+          "maxValue": {{ vacancy.salary_to }}{% endif %},
+          "unitText": "MONTH"
+        }
+      }{% endif %}
+    }
+    </script>
+
+{% endblock %}
+
+{% block content %}
+<ul class="uk-breadcrumb uk-margin-small-bottom">
+    <li><a href="{% url 'jobs:list' %}">Работа и подработка</a></li>
+    <li><a href="{% url 'jobs:by_city' vacancy.settlement.slug %}">{{ vacancy.settlement.name }}</a></li>
+    <li><span>{{ vacancy.title }}</span></li>
+</ul>
+
+<div class="uk-grid-medium" uk-grid>
+    <div class="uk-width-2-3@m">
+        <div class="uk-card uk-card-default uk-card-body uk-border-rounded">
+            <div class="uk-margin-small-bottom">
+                <span class="uk-label uk-label-success">{{ vacancy.settlement.name }}</span>
+                <span class="uk-label">{{ vacancy.get_employment_type_display }}</span>
+            </div>
+            <h1 class="uk-h2 uk-margin-small-top uk-margin-small-bottom">{{ vacancy.title }}</h1>
+            <div class="uk-text-lead uk-text-primary uk-text-bold uk-margin-medium-bottom">
+                {{ vacancy.display_salary }}
+                {% if vacancy.salary_comment %}<span class="uk-text-small uk-text-muted">({{ vacancy.salary_comment }})</span>{% endif %}
+            </div>
+
+            <h4>Описание и условия</h4>
+            <div class="uk-margin-bottom">{{ vacancy.description|linebreaks }}</div>
+
+            {% if vacancy.schedule %}
+                <p><strong>График работы:</strong> {{ vacancy.schedule }}</p>
+            {% endif %}
+            {% if vacancy.address %}
+                <p><strong>Адрес:</strong> {{ vacancy.address }}</p>
+            {% elif vacancy.organization and vacancy.organization.address %}
+                <p><strong>Адрес:</strong> {{ vacancy.organization.address }}</p>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="uk-width-1-3@m">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Работодатель и контакты</h4>
+            <p class="uk-text-bold uk-margin-small-bottom">
+                {% if vacancy.organization %}
+                    <a href="{% url 'directory:detail' vacancy.organization.slug %}">{{ vacancy.organization.name }}</a>
+                {% else %}
+                    {{ vacancy.display_employer }}
+                {% endif %}
+            </p>
+            {% if vacancy.contact_person %}
+                <p class="uk-text-small uk-margin-xsmall">Контакт: {{ vacancy.contact_person }}</p>
+            {% endif %}
+            {% if vacancy.phone %}
+                <div class="uk-margin-top">
+                    <a href="tel:{{ vacancy.phone }}" class="uk-button uk-button-primary uk-width-1-1">
+                        <span uk-icon="receiver" class="uk-margin-small-right"></span>
+                        {{ vacancy.phone }}
+                    </a>
+                </div>
+            {% elif vacancy.organization and vacancy.organization.phone %}
+                <div class="uk-margin-top">
+                    <a href="tel:{{ vacancy.organization.phone }}" class="uk-button uk-button-primary uk-width-1-1">
+                        <span uk-icon="receiver" class="uk-margin-small-right"></span>
+                        {{ vacancy.organization.phone }}
+                    </a>
+                </div>
+            {% endif %}
+
+        </div>
+
+        {% if vacancy.organization and vacancy.organization.lat and vacancy.organization.lon %}
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Место работы на карте</h4>
+            <div id="vac-map" style="height: 260px; border-radius: 4px;"></div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extrajs %}
+{% if vacancy.organization and vacancy.organization.lat and vacancy.organization.lon %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const lat = parseFloat("{{ vacancy.organization.lat|unlocalize }}");
+        const lon = parseFloat("{{ vacancy.organization.lon|unlocalize }}");
+        const map = new L.Map('vac-map').setView([lat, lon], 16);
+        map.attributionControl.setPrefix('');
+        const tileUrl = 'https://tile.' + 'openstreetmap.org/{z}/{x}/{y}.png';
+        new L.TileLayer(tileUrl, { attribution: '&copy; OpenStreetMap' }).addTo(map);
+        new L.Marker([lat, lon]).addTo(map).bindPopup("<strong>{{ vacancy.organization.name|escapejs }}</strong>").openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}

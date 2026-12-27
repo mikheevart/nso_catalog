@@ -74,13 +74,38 @@ class Organization(models.Model):
     external_id = models.CharField("ID в источнике", max_length=100, unique=True, null=True, blank=True)
     source = models.CharField("Источник данных", max_length=50, default="manual")
     is_published = models.BooleanField("Опубликовано", default=False)
+    is_vip = models.BooleanField("VIP-размещение (в топе)", default=False)
+    vip_until = models.DateField("VIP активен до", null=True, blank=True, help_text="Если пусто, VIP действует бессрочно")
+
     created_at = models.DateTimeField("Создано", auto_now_add=True)
     updated_at = models.DateTimeField("Обновлено", auto_now=True)
 
     class Meta:
         verbose_name = "Организация"
         verbose_name_plural = "Организации"
-        ordering = ["-updated_at"]
+        ordering = ["-is_vip", "-updated_at"]
 
     def __str__(self):
         return f"{self.name} — {self.settlement.name}"
+        
+        
+class OrganizationImage(models.Model):
+    """Фотографии для галереи в карточке организации"""
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="images",
+        verbose_name="Организация",
+    )
+    image = models.ImageField("Фотография", upload_to="organizations/%Y/%m/")
+    caption = models.CharField("Подпись к фото", max_length=200, blank=True)
+    order = models.PositiveIntegerField("Порядок", default=0)
+    uploaded_at = models.DateTimeField("Загружено", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Фотография"
+        verbose_name_plural = "Фотогалерея организации"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.caption or f"Фото #{self.id} ({self.organization.name})"

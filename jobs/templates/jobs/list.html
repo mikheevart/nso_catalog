@@ -1,0 +1,102 @@
+{% extends "directory/base.html" %}
+
+{% block title %}
+    {% if active_city %}Работа и подработка в г. {{ active_city.name }}{% else %}Работа и подработка в Новосибирской области{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded uk-margin-bottom">
+    <form method="get" action="{{ request.path }}" class="uk-grid-small" uk-grid>
+        <div class="uk-width-expand@s">
+            <div class="uk-inline uk-width-1-1">
+                <span class="uk-form-icon" uk-icon="search"></span>
+                <input class="uk-input" type="search" name="q" value="{{ q }}" placeholder="Должность, профессия или компания...">
+            </div>
+        </div>
+        <div class="uk-width-medium@s">
+            <select class="uk-select" name="type">
+                <option value="">Любой формат занятости</option>
+                {% for code, label in emp_choices %}
+                    <option value="{{ code }}" {% if active_type == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="uk-width-auto@s">
+            <button type="submit" class="uk-button uk-button-primary uk-width-1-1">Найти</button>
+        </div>
+        {% if q or active_type or active_city %}
+            <div class="uk-width-auto@s">
+                <a href="{% url 'jobs:list' %}" class="uk-button uk-button-default uk-width-1-1">Сбросить</a>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<div class="uk-grid-medium" uk-grid>
+    <aside class="uk-width-1-4@m">
+        <div class="uk-card uk-card-default uk-card-small uk-card-body uk-border-rounded">
+            <h4 class="uk-card-title uk-text-small uk-text-uppercase uk-text-bold">Города и районы</h4>
+            <ul class="uk-nav uk-nav-default uk-text-small">
+                <li class="{% if not active_city %}uk-active{% endif %}">
+                    <a href="{% url 'jobs:list' %}">Вся область</a>
+                </li>
+                {% for city in settlements %}
+                    <li class="{% if active_city.id == city.id %}uk-active{% endif %}">
+                        <a href="{% url 'jobs:by_city' city.slug %}" class="uk-flex uk-flex-between">
+                            <span>{{ city.name }}</span>
+                            <span class="uk-text-muted">{{ city.vac_count }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </aside>
+
+    <div class="uk-width-3-4@m">
+        <div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">
+            <h1 class="uk-h4 uk-margin-remove">
+                Работа и подработка{% if active_city %} — {{ active_city.name }}{% endif %}
+            </h1>
+            <span class="uk-text-meta">Вакансий: {{ total_count }}</span>
+        </div>
+
+        {% if page_obj %}
+            <div class="uk-grid-small uk-child-width-1-1" uk-grid>
+                {% for vac in page_obj %}
+                <div>
+                    <div class="uk-card uk-card-default uk-card-small uk-card-hover uk-card-body uk-border-rounded">
+                        <div class="uk-flex uk-flex-between uk-flex-wrap uk-flex-middle">
+                            <div>
+                                <span class="uk-label uk-label-success">{{ vac.settlement.name }}</span>
+                                <span class="uk-label uk-margin-small-left">{{ vac.get_employment_type_display }}</span>
+                            </div>
+                            <div class="uk-text-bold uk-text-large uk-text-primary">{{ vac.display_salary }}</div>
+                        </div>
+
+                        <h3 class="uk-card-title uk-h4 uk-margin-small-top uk-margin-xsmall-bottom">
+                            <a href="{% url 'jobs:detail' vac.slug %}" class="uk-link-reset">{{ vac.title }}</a>
+                        </h3>
+
+                        <div class="uk-text-small uk-text-muted uk-margin-small-bottom">
+                            <strong>{{ vac.display_employer }}</strong>
+                            {% if vac.address %} • {{ vac.address }}{% endif %}
+                        </div>
+
+                        <p class="uk-text-small uk-margin-small">{{ vac.description|truncatewords:28 }}</p>
+
+                        <div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-top">
+                            <a href="{% url 'jobs:detail' vac.slug %}" class="uk-button uk-button-primary uk-button-small">Откликнуться / контакты</a>
+                            <span class="uk-text-meta">{{ vac.created_at|date:"d E Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="uk-card uk-card-default uk-card-body uk-text-center uk-border-rounded">
+                <p class="uk-text-muted">Опубликованных вакансий по выбранным параметрам пока нет.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

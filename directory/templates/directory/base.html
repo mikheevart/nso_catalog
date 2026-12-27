@@ -21,14 +21,35 @@
                     Организации НСО
                 </a>
             </div>
-            <div class="uk-navbar-right">
+                        <div class="uk-navbar-right">
                 <ul class="uk-navbar-nav">
-                    <li><a href="{% url 'directory:index' %}">Каталог</a></li>
+                    <li class="{% if '/rabota/' not in request.path and '/p/' not in request.path %}uk-active{% endif %}">
+                        <a href="{% url 'directory:index' %}">Организации</a>
+                    </li>
+                    <li class="{% if '/rabota/' in request.path %}uk-active{% endif %}">
+                        <a href="{% url 'jobs:list' %}">Работа и подработка</a>
+                    </li>
+                                        <li>
+                        <a href="#" class="uk-text-bold uk-text-success">
+                            <span uk-icon="plus-circle" class="uk-margin-small-right"></span>Добавить
+                        </a>
+                        <div class="uk-navbar-dropdown">
+                            <ul class="uk-nav uk-navbar-dropdown-nav">
+                                <li><a href="{% url 'directory:add' %}">Добавить организацию</a></li>
+                                <li><a href="{% url 'jobs:add' %}">Разместить вакансию</a></li>
+                            </ul>
+                        </div>
+                    </li>
+
+                    {% for p in header_pages %}
+                        <li><a href="{% url 'page_detail' p.slug %}">{{ p.title }}</a></li>
+                    {% endfor %}
                     {% if user.is_staff %}
                         <li><a href="/admin/" class="uk-text-primary"><span uk-icon="settings" class="uk-margin-small-right"></span>Админка</a></li>
                     {% endif %}
                 </ul>
             </div>
+
         </nav>
     </div>
 </header>
@@ -40,12 +61,34 @@
 </main>
 
 <footer class="uk-section uk-section-xsmall uk-background-secondary uk-light">
+	        <div>
+            {% for p in footer_pages %}
+                <a href="{% url 'page_detail' p.slug %}" class="uk-link-muted uk-margin-small-right">{{ p.title }}</a>
+            {% endfor %}
+        </div>
+
     <div class="uk-container uk-text-small uk-flex uk-flex-between uk-flex-wrap">
         <div>Каталог организаций Новосибирской области</div>
         <div class="uk-text-muted">Данные: OpenStreetMap & модерация</div>
     </div>
 </footer>
 
+{% if messages %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        {% for message in messages %}
+            UIkit.notification({
+                message: "{{ message|escapejs }}",
+                status: "{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}primary{% endif %}",
+                pos: "top-right",
+                timeout: 5000
+            });
+        {% endfor %}
+    });
+</script>
+{% endif %}
+
 {% block extrajs %}{% endblock %}
 </body>
 </html>
+

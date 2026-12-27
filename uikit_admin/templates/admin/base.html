@@ -22,7 +22,7 @@
                 z-index: 980;
             }
             .uikit-main-wrapper {
-                margin-left: 270px;
+                margin-left: 260px;
             }
         }
         #nav-sidebar, #toggle-nav-sidebar { display: none !important; }
@@ -58,6 +58,20 @@
             </li>
         {% endfor %}
 
+        {% if uikit_config.moderation_items %}
+            <li class="uk-nav-header uk-margin-small-top">Модерация</li>
+            {% for mod in uikit_config.moderation_items %}
+                <li>
+                    <a href="{{ mod.url }}" class="uk-flex uk-flex-between uk-flex-middle">
+                        <span><span uk-icon="icon: {{ mod.icon }}" class="uk-margin-small-right"></span>{{ mod.title }}</span>
+                        {% if mod.count > 0 %}
+                            <span class="uk-badge" style="background: #f0506e; color: #fff;">{{ mod.count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        {% endif %}
+
         {% if available_apps %}
             {% for app in available_apps %}
                 <li class="uk-nav-header uk-margin-small-top">{{ app.name }}</li>
@@ -81,20 +95,17 @@
         <button class="uk-offcanvas-close" type="button" uk-close></button>
         <h4>{{ uikit_config.site_title }}</h4>
         <ul class="uk-nav uk-nav-default">
-            <li class="{% if request.path == '/admin/' %}uk-active{% endif %}">
-                <a href="{% url 'admin:index' %}">
-                    <span uk-icon="icon: home" class="uk-margin-small-right"></span> Дашборд
-                </a>
-            </li>
-
+            <li><a href="{% url 'admin:index' %}"><span uk-icon="icon: home" class="uk-margin-small-right"></span> Дашборд</a></li>
             {% for item in uikit_config.custom_menu %}
-                <li class="{% if item.active_pattern in request.path %}uk-active{% endif %}">
-                    <a href="{{ item.url }}">
-                        <span uk-icon="icon: {{ item.icon }}" class="uk-margin-small-right"></span> {{ item.title }}
+                <li><a href="{{ item.url }}"><span uk-icon="icon: {{ item.icon }}" class="uk-margin-small-right"></span> {{ item.title }}</a></li>
+            {% endfor %}
+            {% for mod in uikit_config.moderation_items %}
+                <li>
+                    <a href="{{ mod.url }}">
+                        {{ mod.title }} {% if mod.count > 0 %}<span class="uk-badge">{{ mod.count }}</span>{% endif %}
                     </a>
                 </li>
             {% endfor %}
-
             {% for app in available_apps %}
                 <li class="uk-nav-header">{{ app.name }}</li>
                 {% for model in app.models %}
@@ -106,7 +117,6 @@
         </ul>
     </div>
 </div>
-
 
 <!-- Основная рабочая область -->
 <div class="uikit-main-wrapper">
@@ -126,6 +136,33 @@
 
         <div class="uk-navbar-right uk-margin-right">
             <ul class="uk-navbar-nav">
+                <!-- Колокольчик уведомлений о новых заявках -->
+                {% if uikit_config.moderation_items %}
+                <li>
+                    <a href="#" uk-tooltip="Новые заявки с сайта">
+                        <span uk-icon="bell"></span>
+                        {% if uikit_config.total_moderation > 0 %}
+                            <span class="uk-badge uk-margin-xsmall-left" style="background: #f0506e; color: #fff;">
+                                {{ uikit_config.total_moderation }}
+                            </span>
+                        {% endif %}
+                    </a>
+                    <div class="uk-navbar-dropdown uk-width-medium">
+                        <ul class="uk-nav uk-navbar-dropdown-nav">
+                            <li class="uk-nav-header">Ожидают модерации</li>
+                            {% for mod in uikit_config.moderation_items %}
+                                <li>
+                                    <a href="{{ mod.url }}" class="uk-flex uk-flex-between uk-flex-middle">
+                                        <span>{{ mod.title }}</span>
+                                        <span class="uk-label {% if mod.count > 0 %}uk-label-danger{% endif %}">{{ mod.count }}</span>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
+
                 {% if site_url %}
                     <li><a href="{{ site_url }}" target="_blank"><span uk-icon="world" class="uk-margin-small-right"></span>На сайт</a></li>
                 {% endif %}

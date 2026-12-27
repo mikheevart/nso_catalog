@@ -38,8 +38,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    'django.contrib.sitemaps',
     "directory",
     "parser",
+    "pages",
+    "jobs",
 ]
 
 MIDDLEWARE = [
@@ -62,8 +65,10 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                'django.template.context_processors.debug',
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                'pages.context_processors.menu_pages',
             ],
         },
     },
@@ -134,4 +139,24 @@ UIKIT_ADMIN_SETTINGS = {
             "active_pattern": "osm-parser",
         },
     ],
+    "MODERATION_BADGES": [
+        {
+            "title": "Заявки: Организации",
+            "model": "directory.Organization",
+            "filter": {"is_published": False, "source": "user_form"},
+            "url": "/admin/directory/organization/?is_published__exact=0&source__exact=user_form",
+            "icon": "location",
+        },
+        {
+            "title": "Заявки: Вакансии",
+            "model": "jobs.Vacancy",
+            "filter": {"is_published": False, "source": "user_form"},
+            "url": "/admin/jobs/vacancy/?is_published__exact=0&source__exact=user_form",
+            "icon": "briefcase",
+        },
+    ],
 }
+
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
