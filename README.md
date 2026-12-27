@@ -37,6 +37,7 @@
 ![Парсер OpenStreetMap в админке](docs/screenshots/parser.png)
 
 Модерация предложений от пользователей
+
 ![Парсер OpenStreetMap в админке](docs/screenshots/mod.png)
 ---
 
